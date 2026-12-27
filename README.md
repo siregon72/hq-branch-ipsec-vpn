@@ -63,11 +63,24 @@ After   www.test.com → 192.168.10.1
 
 **The tunnel is up.** R1 shows `ESTABLISHED` and `INSTALLED, TUNNEL` with AES-256-GCM and ECP-384.
 
-![Tunnel status on R1](images/tunnel-established.png)
+```
+root@R1:~# ipsec statusall
+Security Associations (1 up, 0 connecting):
+  IPSec[1]: ESTABLISHED 21 seconds ago, 210.110.10.1[210.110.10.1]...210.110.20.1[210.110.20.1]
+  IPSec[1]: IKE proposal: AES_GCM_16_256/PRF_HMAC_SHA2_384/ECP_384
+  IPSec{1}:  INSTALLED, TUNNEL, reqid 1, ESP SPIs: cb06b5ff_i c0650b40_o
+  IPSec{1}:   192.168.10.0/24 === 172.16.10.0/24
+```
 
 **The traffic is encrypted.** While Client2 was pinging the HQ server, the packets crossed R2 as ESP in both directions. The SPIs (`cb06b5ff`, `c0650b40`) match the ones on R1.
 
-![ESP packets captured on R2](images/esp-on-r2.png)
+```
+root@R2:~# tcpdump -i any -n -c 10 esp
+03:27:25.110990 ens34 In  IP 210.110.20.1 > 210.110.10.1: ESP(spi=0xcb06b5ff,seq=0x1a), length 120
+03:27:25.111015 ens33 Out IP 210.110.20.1 > 210.110.10.1: ESP(spi=0xcb06b5ff,seq=0x1a), length 120
+03:27:25.113265 ens33 In  IP 210.110.10.1 > 210.110.20.1: ESP(spi=0xc0650b40,seq=0x16), length 120
+03:27:25.113278 ens34 Out IP 210.110.10.1 > 210.110.20.1: ESP(spi=0xc0650b40,seq=0x16), length 120
+```
 
 A capture on R2 filtered to ICMP found nothing.
 

@@ -63,11 +63,24 @@ ns의 BIND 9는 View로 내부와 외부에 다른 주소를 알려 줍니다. �
 
 **터널이 연결됐습니다.** R1에서 `ESTABLISHED`와 `INSTALLED, TUNNEL`, AES-256-GCM과 ECP-384를 확인했습니다.
 
-![R1에서 확인한 터널 상태](images/tunnel-established.png)
+```
+root@R1:~# ipsec statusall
+Security Associations (1 up, 0 connecting):
+  IPSec[1]: ESTABLISHED 21 seconds ago, 210.110.10.1[210.110.10.1]...210.110.20.1[210.110.20.1]
+  IPSec[1]: IKE proposal: AES_GCM_16_256/PRF_HMAC_SHA2_384/ECP_384
+  IPSec{1}:  INSTALLED, TUNNEL, reqid 1, ESP SPIs: cb06b5ff_i c0650b40_o
+  IPSec{1}:   192.168.10.0/24 === 172.16.10.0/24
+```
 
 **통신이 암호화됩니다.** Client2에서 본사 서버로 핑을 보내는 동안 R2에서는 양방향 모두 ESP 패킷으로 보였습니다. SPI(`cb06b5ff`, `c0650b40`)도 R1의 터널 정보와 같습니다.
 
-![R2에서 캡처한 ESP 패킷](images/esp-on-r2.png)
+```
+root@R2:~# tcpdump -i any -n -c 10 esp
+03:27:25.110990 ens34 In  IP 210.110.20.1 > 210.110.10.1: ESP(spi=0xcb06b5ff,seq=0x1a), length 120
+03:27:25.111015 ens33 Out IP 210.110.20.1 > 210.110.10.1: ESP(spi=0xcb06b5ff,seq=0x1a), length 120
+03:27:25.113265 ens33 In  IP 210.110.10.1 > 210.110.20.1: ESP(spi=0xc0650b40,seq=0x16), length 120
+03:27:25.113278 ens34 Out IP 210.110.10.1 > 210.110.20.1: ESP(spi=0xc0650b40,seq=0x16), length 120
+```
 
 R2에서 ICMP만 골라 캡처했을 때는 한 건도 잡히지 않았습니다.
 
